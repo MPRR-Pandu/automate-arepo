@@ -37,9 +37,11 @@ describe("toggleTodo", () => {
     expect(toggled.done).toBe(true);
   });
 
-  // This test FAILS — exposes the bug
-  it("should throw for non-existent id", () => {
-    expect(() => toggleTodo(999)).toThrow();
+  // This test FAILS — toggleTodo returns corrupted data instead of handling missing id
+  it("should return null or throw for non-existent id", () => {
+    const result = toggleTodo(999);
+    // Bug: result is undefined with .done flipped on undefined — should be handled
+    expect(result).toBeNull();
   });
 });
 
