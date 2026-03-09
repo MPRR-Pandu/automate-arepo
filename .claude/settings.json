@@ -1,0 +1,3 @@
+{
+  "_comment": "Project-level hooks removed. All hooks are now global in ~/.claude/settings.json. Add project-specific overrides here if needed."
+}
