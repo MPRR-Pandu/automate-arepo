@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { addTodo, listTodos, toggleTodo, removeTodo, resetTodos } from "../src/todo.js";
+import { addTodo, listTodos, toggleTodo, removeTodo, resetTodos, searchTodos } from "../src/todo.js";
 
 beforeEach(() => {
   resetTodos();
@@ -54,5 +54,45 @@ describe("removeTodo", () => {
 
   it("should return false for non-existent id", () => {
     expect(removeTodo(999)).toBe(false);
+  });
+});
+
+describe("searchTodos", () => {
+  it("should find exact match", () => {
+    addTodo("Buy groceries");
+    expect(searchTodos("Buy groceries")).toHaveLength(1);
+  });
+
+  it("should find partial match", () => {
+    addTodo("Buy groceries");
+    addTodo("Buy milk");
+    expect(searchTodos("Buy")).toHaveLength(2);
+  });
+
+  it("should be case insensitive", () => {
+    addTodo("Buy Groceries");
+    expect(searchTodos("buy groceries")).toHaveLength(1);
+  });
+
+  it("should return empty array for no results", () => {
+    addTodo("Buy groceries");
+    expect(searchTodos("sell")).toHaveLength(0);
+  });
+});
+
+describe("priority", () => {
+  it("should default to medium priority", () => {
+    const t = addTodo("test");
+    expect(t.priority).toBe("medium");
+  });
+
+  it("should accept custom priority", () => {
+    const t = addTodo("urgent task", "high");
+    expect(t.priority).toBe("high");
+  });
+
+  it("should allow low priority", () => {
+    const t = addTodo("someday", "low");
+    expect(t.priority).toBe("low");
   });
 });

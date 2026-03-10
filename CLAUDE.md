@@ -41,3 +41,12 @@ If a step fails:
 ```
 
 `depends_on` controls execution order. Steps with all deps met can run in parallel via subagents.
+
+# Agent + Hat System
+
+See `agents/README.md` for full documentation.
+
+- `agents/hat.sh` — CLI for composing agents with hats
+- `agents/test-hats.sh` — 70 assertions across 11 test categories
+- `agents/COMPOSITION.md` — merge rules for instructions, hooks, conflicts
+- `agents/hats/hat-schema.json` — formal schema for hat.json files

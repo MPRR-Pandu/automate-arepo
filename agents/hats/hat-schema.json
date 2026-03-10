@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hat-schema.json",
+  "title": "Hat Schema",
+  "description": "Validates hat.json files — composable skill profiles for Claude Code agents.",
+  "type": "object",
+  "required": ["name", "version", "description", "instructions"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Kebab-case identifier. Must match directory name under hats/."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Semver version string."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10,
+      "description": "What this hat specializes in. Shown in hat.sh list."
+    },
+    "compatible_with": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["read-only", "can-edit", "can-write", "can-bash"]
+      },
+      "uniqueItems": true,
+      "description": "Agent class tags this hat works with. Omit for universal hats."
+    },
+    "instructions": {
+      "type": "object",
+      "required": ["append"],
+      "additionalProperties": false,
+      "properties": {
+        "append": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Domain expertise appended after agent identity. Never replaces agent prompt."
+        },
+        "overrides": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "quality_bar": {
+              "type": "string",
+              "description": "Adds quality requirements. Can only raise the bar, never lower it."
+            },
+            "safety_bar": {
+              "type": "string",
+              "description": "Adds safety requirements. Can only raise the bar, never lower it."
+            },
+            "output_format": {
+              "type": "string",
+              "description": "Extends output format (adds sections). Does not replace agent's format."
+            }
+          },
+          "description": "Raised bars. Additive only — cannot lower agent defaults."
+        }
+      }
+    },
+    "hook_policies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/hook_policy"
+      },
+      "description": "Hook declarations following the Claude Code hook model: event → matcher? → handlers[]."
+    },
+    "tool_use_policies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tool", "policy"],
+        "additionalProperties": false,
+        "properties": {
+          "tool": {
+            "type": "string",
+            "description": "Tool name regex (e.g. 'Bash', 'Edit|Write', 'mcp__.*')."
+          },
+          "policy": {
+            "type": "string",
+            "enum": ["prefer", "avoid", "scope"],
+            "description": "prefer: encourage use. avoid: discourage (instruct, not enforce). scope: limit to context_globs."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why this policy exists. Included in instructions."
+          }
+        }
+      },
+      "description": "Soft constraints on tool behavior. Advisory, not enforced by hooks."
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "type": "string",
+          "description": "Suggested model. Overridden by agent config and CLI flags."
+        },
+        "max_turns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Suggested max turns. Overridden by agent config and CLI flags."
+        }
+      },
+      "description": "Suggestions, not mandates. Lowest precedence after agent defaults."
+    },
+    "context_globs": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "File patterns this hat cares about. Used by SessionStart hooks to inject relevant file state."
+    }
+  },
+
+  "$defs": {
+    "hook_policy": {
+      "type": "object",
+      "required": ["event", "handlers"],
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "type": "string",
+          "enum": [
+            "SessionStart",
+            "UserPromptSubmit",
+            "PreToolUse",
+            "PermissionRequest",
+            "PostToolUse",
+            "PostToolUseFailure",
+            "Notification",
+            "SubagentStart",
+            "SubagentStop",
+            "Stop",
+            "TeammateIdle",
+            "TaskCompleted",
+            "InstructionsLoaded",
+            "ConfigChange",
+            "WorktreeCreate",
+            "WorktreeRemove",
+            "PreCompact",
+            "SessionEnd"
+          ]
+        },
+        "matcher": {
+          "type": "string",
+          "description": "Regex filter. Only valid for events that support matchers."
+        },
+        "handlers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/hook_handler" }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "enum": [
+                  "Stop",
+                  "UserPromptSubmit",
+                  "TeammateIdle",
+                  "TaskCompleted",
+                  "WorktreeCreate",
+                  "WorktreeRemove",
+                  "InstructionsLoaded"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": { "required": ["matcher"] },
+            "errorMessage": "This event does not support matchers. Remove the matcher field."
+          }
+        }
+      ]
+    },
+    "hook_handler": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["command", "http", "prompt", "agent"]
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Seconds before canceling. Defaults: 600 command, 30 prompt, 60 agent."
+        },
+        "statusMessage": {
+          "type": "string",
+          "description": "Custom spinner message while hook runs."
+        },
+        "async": {
+          "type": "boolean",
+          "description": "Run in background without blocking. Command hooks only."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "command" } } },
+          "then": {
+            "required": ["command"],
+            "properties": {
+              "command": {
+                "type": "string",
+                "description": "Shell command to execute. Use $CLAUDE_PROJECT_DIR for project-relative paths."
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "http" } } },
+          "then": {
+            "required": ["url"],
+            "properties": {
+              "url": { "type": "string", "format": "uri" },
+              "headers": {
+                "type": "object",
+                "additionalProperties": { "type": "string" }
+              },
+              "allowedEnvVars": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": { "enum": ["prompt", "agent"] }
+            }
+          },
+          "then": {
+            "required": ["prompt"],
+            "properties": {
+              "prompt": {
+                "type": "string",
+                "description": "Prompt text. Use $ARGUMENTS for hook input JSON placeholder."
+              },
+              "model": {
+                "type": "string",
+                "description": "Model for evaluation. Defaults to a fast model."
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

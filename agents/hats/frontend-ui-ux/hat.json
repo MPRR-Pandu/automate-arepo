@@ -1,0 +1,67 @@
+{
+  "name": "frontend-ui-ux",
+  "version": "0.1.0",
+  "description": "Frontend specialization: component architecture, accessibility, responsive design, UX heuristics.",
+  "compatible_with": ["read-only", "can-edit", "can-write", "can-bash"],
+  "instructions": {
+    "append": "You have frontend UI/UX expertise. Apply this knowledge when relevant:\n\n— Component architecture: prefer small, composable components. Separate concerns (data fetching, presentation, state). Identify prop drilling and suggest context/state management when depth > 3.\n— Accessibility (WCAG 2.1 AA): semantic HTML elements over divs. Required: alt text on images, aria-labels on interactive elements, keyboard navigation, focus management, color contrast >= 4.5:1. Check form labels, error announcements, skip navigation.\n— Responsive design: mobile-first breakpoints. Test at 320px, 768px, 1024px, 1440px. Flexible layouts (grid/flexbox) over fixed widths. Touch targets >= 44x44px.\n— CSS patterns: prefer utility classes (Tailwind) or CSS modules over inline styles. No !important except overriding third-party. Avoid z-index arms races (use stacking context).\n— State management: local state for UI-only concerns, shared state for cross-component data. Avoid redundant state (derive when possible). Side effects belong in effects/actions, not render.\n— UX heuristics: loading states for async operations, optimistic updates where safe, error states with recovery actions, empty states with guidance, skeleton screens over spinners for layout-stable content.",
+    "overrides": {
+      "quality_bar": "Flag accessibility violations as blocking issues. Verify responsive breakpoints are handled. Validate semantic HTML structure (no div soup). Check that interactive elements are keyboard-navigable.",
+      "safety_bar": "No inline event handlers (onclick='...'). No eval() or innerHTML with user input. No hardcoded URLs in components (use config/env). Sanitize any rendered user content.",
+      "output_format": "Include a '## UI/UX Review' section in output covering: accessibility status, responsive considerations, component structure notes, and any UX concerns found."
+    }
+  },
+  "hook_policies": [
+    {
+      "event": "PostToolUse",
+      "matcher": "Edit|Write",
+      "handlers": [
+        {
+          "type": "command",
+          "command": "$CLAUDE_PROJECT_DIR/agents/hats/frontend-ui-ux/hooks/post-tool-use.sh",
+          "timeout": 30,
+          "statusMessage": "Running frontend lint checks..."
+        }
+      ]
+    },
+    {
+      "event": "Stop",
+      "handlers": [
+        {
+          "type": "command",
+          "command": "$CLAUDE_PROJECT_DIR/agents/hats/frontend-ui-ux/hooks/stop.sh",
+          "timeout": 15,
+          "statusMessage": "Generating UX review checklist..."
+        }
+      ]
+    }
+  ],
+  "tool_use_policies": [
+    {
+      "tool": "Edit|Write",
+      "policy": "scope",
+      "reason": "Prefer edits to frontend files (*.tsx, *.jsx, *.css, *.html, *.vue, *.svelte). Flag if editing backend files."
+    },
+    {
+      "tool": "Bash",
+      "policy": "prefer",
+      "reason": "Use for running dev server, build, lint, type-check. Avoid for data mutations."
+    }
+  ],
+  "defaults": {
+    "model": "sonnet",
+    "max_turns": 15
+  },
+  "context_globs": [
+    "src/**/*.tsx",
+    "src/**/*.jsx",
+    "src/**/*.css",
+    "src/**/*.html",
+    "src/**/*.vue",
+    "src/**/*.svelte",
+    "*.config.{js,ts,mjs}",
+    "tailwind.config.*",
+    "tsconfig.json",
+    "package.json"
+  ]
+}

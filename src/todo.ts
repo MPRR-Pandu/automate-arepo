@@ -1,26 +1,34 @@
 // Simple todo module — intentionally incomplete for Claude to build on
+export type Priority = "low" | "medium" | "high";
+
 export interface Todo {
   id: number;
   title: string;
   done: boolean;
+  priority: Priority;
 }
 
 let todos: Todo[] = [];
 let nextId = 1;
 
-export function addTodo(title: string): Todo {
-  const todo: Todo = { id: nextId++, title, done: false };
+export function addTodo(title: string, priority: Priority = "medium"): Todo {
+  const todo: Todo = { id: nextId++, title, done: false, priority };
   todos.push(todo);
   return todo;
+}
+
+export function searchTodos(query: string): Todo[] {
+  const lower = query.toLowerCase();
+  return todos.filter((t) => t.title.toLowerCase().includes(lower));
 }
 
 export function listTodos(): Todo[] {
   return [...todos];
 }
 
-// BUG: doesn't handle missing id
-export function toggleTodo(id: number): Todo {
-  const todo = todos.find((t) => t.id === id)!;
+export function toggleTodo(id: number): Todo | null {
+  const todo = todos.find((t) => t.id === id);
+  if (!todo) return null;
   todo.done = !todo.done;
   return todo;
 }
